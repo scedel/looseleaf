@@ -154,6 +154,105 @@ function toDocx(d){
     ['word/document.xml',`${H}<w:document ${W}><w:body>${d.title?para('Title','',[{s:d.title}]):''}${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>`]
   ])],{type:O+'document'});
 }
+/* ---------- comparing and combining ----------
+   A piece becomes a flat run of lines, one per paragraph, heading or list item: "kind|inner html".
+   Kinds: p, h, u (bullets), o (numbers), c (checklist). ^ starts a new list right after one of the same kind, * is ticked. */
+function split(html){
+  const out=[];let prev='';
+  for(const n of parse(clean(html)).children){
+    const k=n.tagName==='H2'?'h':n.tagName==='P'?'p':n.tagName==='OL'?'o':n.matches('.check')?'c':'u';
+    if(/[uoc]/.test(k))[...n.children].forEach((l,i)=>out.push(`${k}${!i&&prev===k?'^':''}${l.matches('.done')?'*':''}|${l.innerHTML}`));
+    else out.push(`${k}|${n.innerHTML}`);
+    prev=k;
+  }
+  return out;
+}
+const pre=l=>l.slice(0,l.indexOf('|')),inner=l=>l.slice(l.indexOf('|')+1);
+function glue(lines,cls=()=>''){
+  let o='',end='',was='';
+  for(const [i,l] of lines.entries()){
+    const p=pre(l),k=p[0],c=[p.includes('*')&&'done',cls(i)].filter(Boolean).join(' '),a=c?` class="${c}"`:'';
+    if(k!==was||p.includes('^')){o+=end;end='';if(/[uoc]/.test(k)){o+=k==='o'?'<ol>':k==='c'?'<ul class="check">':'<ul>';end=k==='o'?'</ol>':'</ul>'}}
+    const t=k==='h'?'h2':k==='p'?'p':'li';o+=`<${t}${a}>${inner(l)}</${t}>`;was=k;
+  }
+  return o+end;
+}
+/* longest run of matching entries, as [index in a, index in b] */
+function align(a,b){
+  let s=0,x=a.length,y=b.length;const head=[],tail=[];
+  while(s<x&&s<y&&a[s]===b[s])head.push([s,s++]);
+  while(x>s&&y>s&&a[x-1]===b[y-1])tail.unshift([--x,--y]);
+  const n=x-s,m=y-s;if(!n||!m||n*m>4e6)return [...head,...tail];
+  const w=m+1,t=new Uint32Array((n+1)*w);
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)t[i*w+j]=a[s+i]===b[s+j]?t[(i+1)*w+j+1]+1:Math.max(t[(i+1)*w+j],t[i*w+j+1]);
+  for(let i=0,j=0;i<n&&j<m;)a[s+i]===b[s+j]?head.push([s+i++,s+j++]):t[(i+1)*w+j]>=t[i*w+j+1]?i++:j++;
+  return [...head,...tail];
+}
+/* words, each carrying its own bold/italic/strike as a leading digit */
+const words=h=>{const out=[];const go=(n,f)=>{for(const c of n.childNodes)if(c.nodeType===3)for(const w of c.data.match(/\n|[^\S\n]+|[\p{L}\p{N}'’]+|[^\s\p{L}\p{N}]/gu)||[])out.push(f+w);else if(c.tagName==='BR')out.push('0\n');else go(c,f|({B:1,I:2,S:4}[c.tagName]||0))};go(parse(h),0);return out};
+function unwords(ws){
+  let o='';for(let i=0;i<ws.length;){const f=+ws[i][0];let s='';while(i<ws.length&&(+ws[i][0]===f)&&ws[i]!=='0\n')s+=ws[i++].slice(1);
+    if(!s){o+='<br>';i++;continue}s=esc(s).replace(/\n/g,'<br>');if(f&4)s=`<s>${s}</s>`;if(f&2)s=`<i>${s}</i>`;if(f&1)s=`<b>${s}</b>`;o+=s}
+  return o;
+}
+/* what one side made of each original entry, and what it added after it */
+function edits(base,x){
+  const out=[],ins=new Map();let i=0,j=0;
+  for(const [p,q] of [...align(base,x),[base.length,x.length]]){
+    const old=p-i,now=q-j,m=Math.min(old,now);
+    for(let k=0;k<old;k++)out[i+k]=k<m?x[j+k]:null;
+    if(now>old)ins.set(p-1,x.slice(j+m,q));
+    if(p<base.length)out[p]=base[p];
+    i=p+1;j=q+1;
+  }
+  return {out,ins};
+}
+function three(base,a,b,both){
+  const A=edits(base,a),B=edits(base,b),o=[];
+  for(let i=-1;i<base.length;i++){
+    if(i>=0){const x=A.out[i],y=B.out[i],z=base[i];o.push(...(x===z?[y]:y===z||x===y?[x]:x===null?[y]:y===null?[x]:both(z,x,y)).filter(v=>v!==null))}
+    const p=A.ins.get(i)||[],q=B.ins.get(i)||[];o.push(...p,...(p.join('\u0000')===q.join('\u0000')?[]:q));
+  }
+  return o;
+}
+/* the same line changed on both sides: combine word by word, and if the same words changed, keep both lines */
+function mergeHtml(base,a,b){
+  let clash=false;
+  const o=three(split(base),split(a),split(b),(z,x,y)=>{
+    let hit=false;const w=three(words(inner(z)),words(inner(x)),words(inner(y)),(_,m,n)=>{hit=true;return [m,n]});
+    if(hit){clash=true;return [x,y]}
+    return [`${pre(x)===pre(z)?pre(y):pre(x)}|${unwords(w)}`]});
+  return {html:clean(glue(o)),clash};
+}
+function mergeDoc(l,r,b){
+  const deleted=l.deleted&&r.deleted?Math.max(l.deleted,r.deleted):0,created=Math.min(l.created,r.created),changed=Math.max(l.changed,r.changed);
+  const [n,old]=l.changed>=r.changed?[l,r]:[r,l],same=l.title===r.title&&l.html===r.html;
+  if(!b||same)return {doc:{id:l.id,title:n.title,html:n.html,created,changed,deleted},lost:same?null:old,clash:false};
+  const m=mergeHtml(b.html,r.html,l.html);
+  return {doc:{id:l.id,title:l.title===b.title?r.title:r.title===b.title?l.title:n.title,html:m.html,created,changed,deleted},lost:null,clash:m.clash};
+}
+/* marks what changed from one version to the next */
+function diff(from,to){
+  const A=split(from),B=split(to),lines=[],cls=[];let added=0,removed=0,format=0;
+  const isWord=w=>/[\p{L}\p{N}]/u.test(w.slice(1)),n=ws=>ws.filter(isWord).length,push=(l,c='')=>{lines.push(l);cls.push(c)};
+  const wrap=(t,ws)=>ws.length?`<${t}>${unwords(ws)}</${t}>`:'';
+  const gone=l=>{const w=words(inner(l));removed+=n(w);if(w.some(x=>x.slice(1).trim()))push(`${pre(l)}|${wrap('del',w)}`)};
+  const made=l=>{const w=words(inner(l));added+=n(w);push(`${pre(l)}|${wrap('ins',w)||'<br>'}`)};
+  const like=(x,y)=>{const p=words(inner(x)).filter(isWord),q=words(inner(y)).filter(isWord);return !p.length||!q.length?x===y:2*align(p,q).length/(p.length+q.length)};
+  const change=(x,y)=>{const p=words(inner(x)),q=words(inner(y));let o='',i=0,j=0,run=[];const flush=()=>{o+=unwords(run);run=[]};
+    /* a lone space between two changed words reads better as part of the change */
+    const pairs=align(p,q).filter(([a,b],k,all)=>p[a].slice(1).trim()||(k&&all[k-1][0]===a-1&&all[k-1][1]===b-1)||(all[k+1]&&all[k+1][0]===a+1&&all[k+1][1]===b+1));
+    for(const [a,b] of [...pairs,[p.length,q.length]]){if(a>i||b>j){flush();o+=wrap('del',p.slice(i,a))+wrap('ins',q.slice(j,b));removed+=n(p.slice(i,a));added+=n(q.slice(j,b))}if(a<p.length)run.push(p[a]);i=a+1;j=b+1}
+    flush();const f=pre(x).replace('^','')!==pre(y).replace('^','');if(f)format++;push(`${pre(y)}|${o||'<br>'}`,f?'fmt':'')};
+  let i=0,j=0;
+  for(const [p,q] of [...align(A,B),[A.length,B.length]]){
+    for(;j<q;j++){while(i<p&&!B.slice(j,q).some(y=>like(A[i],y)>=.4))gone(A[i++]);let k=i;while(k<p&&like(A[k],B[j])<.4)k++;if(k<p){while(i<k)gone(A[i++]);change(A[i++],B[j])}else made(B[j])}
+    while(i<p)gone(A[i++]);
+    if(p<A.length)push(B[q]);
+    i=p+1;j=q+1;
+  }
+  return {html:glue(lines,i=>cls[i]),added,removed,format};
+}
 const fileName=d=>((d.title||text(d.html).split(' ').slice(0,6).join(' ')).replace(/[\u0000-\u001f\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').replace(/^[. ]+|[. ]+$/g,'').slice(0,60).trim())||'Untitled';
-return {esc,clean,text,toTxt,toMd,fromMd,fromTxt,toHtml,toDocx,zip,unzip,fileName};
+return {esc,clean,text,toTxt,toMd,fromMd,fromTxt,toHtml,toDocx,zip,unzip,fileName,split,glue,mergeHtml,mergeDoc,diff};
 })();

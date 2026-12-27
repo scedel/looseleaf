@@ -5,7 +5,7 @@
 <title>Looseleaf</title>
 <meta name="description" content="A quiet place to write. Works with no signal, and keeps your writing on your own phone.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self' https://api.github.com; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,7 +27,7 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 </svg>
 
-<div id="app">
+<div id="app" data-v="list">
   <main id="list" class="view" hidden>
     <div class="scroll">
       <header><h1 id="listTitle">Looseleaf</h1><button class="round" id="menu" aria-label="Backup and more"><svg><use href="#i-more"/></svg></button></header>
@@ -47,7 +47,7 @@
       <button class="round" id="more" aria-label="More"><svg><use href="#i-more"/></svg></button>
       <button class="round ink" id="done" aria-label="Done" hidden><svg><use href="#i-done"/></svg></button>
     </nav>
-    <div class="scroll" id="page">
+    <div class="scroll page" id="page">
       <textarea id="title" rows="1" placeholder="Title" aria-label="Title" enterkeyhint="next"></textarea>
     </div>
     <div id="bar" role="toolbar" aria-label="Formatting" hidden>
@@ -66,6 +66,19 @@
     </div>
   </main>
 
+  <main id="hist" class="view" hidden>
+    <nav><button class="round" id="hBack" aria-label="Back to writing"><svg><use href="#i-back"/></svg></button><span class="small">Version history</span></nav>
+    <div class="scroll page"><h1 id="hTitle"></h1><div id="versions"></div></div>
+  </main>
+
+  <main id="ver" class="view" hidden>
+    <nav><button class="round" id="vBack" aria-label="All versions"><svg><use href="#i-back"/></svg></button><span class="small" id="vWhen" role="status"></span><button class="round pill" id="vRestore">Restore</button></nav>
+    <div class="scroll page"><h1 id="vTitle"></h1><div class="body read" id="vBody"></div></div>
+    <div id="vBar"><button id="vOlder">Older</button><button id="vMarks" aria-pressed="true">Show changes</button><button id="vNewer">Newer</button></div>
+  </main>
+
+  <div id="pane" aria-hidden="true">Pick something from the list, or tap the pen to start.</div>
+
   <main id="install" class="view" hidden>
     <div class="scroll"><img src="icon-180.png" width="72" height="72" alt="">
       <h1>Add Looseleaf to your Home Screen</h1>
@@ -76,17 +89,25 @@
 </div>
 
 <dialog autofocus tabindex="-1" id="dPiece" aria-label="This piece"><i class="grab"></i><header><h2>This piece</h2><button class="x" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
-  <p id="info" class="small"></p><button class="act" id="aCopy">Copy as Markdown</button><button class="act" id="aExport">Export</button><button class="act red" id="aDelete">Delete</button></dialog>
+  <p id="info" class="small"></p><button class="act" id="aHistory">Version history</button><button class="act" id="aCopy">Copy as Markdown</button><button class="act" id="aExport">Export</button><button class="act red" id="aDelete">Delete</button></dialog>
 <dialog autofocus tabindex="-1" id="dExport" aria-label="Export"><i class="grab"></i><header><h2>Export</h2><button class="x" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
   <button class="act two" data-f="md">Markdown<span>Keeps formatting, opens almost anywhere</span></button><button class="act two" data-f="docx">Word<span>For Word, Pages and Google Docs</span></button><button class="act two" data-f="html">Web page<span>Best for printing or saving as a PDF</span></button><button class="act two" data-f="txt">Plain text<span>Words only</span></button></dialog>
 <dialog autofocus tabindex="-1" id="dMenu" aria-label="Your writing"><i class="grab"></i><header><h2>Your writing</h2><button class="x" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
-  <p id="keep" class="small"></p><button class="act" id="mBackup">Back up everything</button><button class="act" id="mImport">Restore or import</button><button class="act" id="mTrash">Recently deleted</button></dialog>
+  <p id="keep" class="small"></p><button class="act two" id="mSync">Sync across devices<span id="syncLine"></span></button><button class="act" id="mBackup">Back up everything</button><button class="act" id="mImport">Restore or import</button><button class="act" id="mTrash">Recently deleted</button></dialog>
+<dialog autofocus tabindex="-1" id="dSync" aria-label="Sync across devices"><i class="grab"></i><header><h2>Sync across devices</h2><button class="x" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
+  <div id="sOff"><p>Your writing goes to <b>looseleaf-writing</b>, a private place on your GitHub. Do this once on each device.</p>
+    <ol><li><a id="sLink" target="_blank" rel="noopener">Open GitHub's key page</a>. Under <b>Repository access</b>, choose <b>Only select repositories</b>, then <b>looseleaf-writing</b>.</li><li>Tap <b>Generate token</b> and copy the key.</li><li>Paste it here. Save it in your password manager too, for your other devices.</li></ol>
+    <input id="sKey" type="password" placeholder="Paste the key" aria-label="GitHub key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <button class="solid" id="sGo">Turn on sync</button></div>
+  <div id="sOn" hidden><button class="act" id="sNow">Sync now</button><button class="act" id="sNew">Use a new key</button><button class="act red" id="sStop">Turn off on this device</button></div>
+  <p id="sMsg" class="small" role="status"></p></dialog>
 <dialog autofocus tabindex="-1" id="dTrash" aria-label="Recently deleted"><i class="grab"></i><header><h2>Recently deleted</h2><button class="x" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
   <p class="small">Kept for 30 days, then removed for good.</p><div id="trash"></div></dialog>
 <input id="file" type="file" multiple hidden aria-hidden="true" tabindex="-1">
 <div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
 <noscript>Looseleaf needs JavaScript to run.</noscript>
 <script src="format.js"></script>
+<script src="sync.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

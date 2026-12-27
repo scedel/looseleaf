@@ -1,11 +1,11 @@
 /* Four sizes (28, 22, 16, 13), two weights (400, 600), one ink. */
 :root{color-scheme:light dark;
-  --bg:#fff;--ink:#1f1e1d;--soft:#686764;--line:#e5e4e1;--fill:#f3f2f0;--glass:#fffffff0;--warn:#a02c12;
+  --bg:#fff;--ink:#1f1e1d;--soft:#686764;--line:#e5e4e1;--fill:#f3f2f0;--glass:#fffffff0;--warn:#a02c12;--add:#dcefdd;--cut:#f7e0da;
   --serif:ui-serif,"New York",Georgia,"Times New Roman",serif;
   --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
   --left:max(20px,env(safe-area-inset-left,0px));--right:max(20px,env(safe-area-inset-right,0px))}
-@media(prefers-color-scheme:dark){:root{--bg:#141413;--ink:#eeedea;--soft:#a5a39e;--line:#32312f;--fill:#232220;--glass:#1d1c1bf0;--warn:#ff9d85}}
+@media(prefers-color-scheme:dark){:root{--bg:#141413;--ink:#eeedea;--soft:#a5a39e;--line:#32312f;--fill:#232220;--glass:#1d1c1bf0;--warn:#ff9d85;--add:#1f3d25;--cut:#472720}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
@@ -42,13 +42,14 @@ h2.g{font-size:13px;line-height:20px;font-weight:600;color:var(--soft);margin:24
 #new{position:absolute;right:max(var(--right),calc(50% - 320px));bottom:calc(var(--bottom) + 20px);width:56px;height:56px;border-radius:28px;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px #0000002e}
 
 /* editor */
-#edit nav{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(var(--top) + 8px) 16px 8px;pointer-events:none}
-#edit nav button{pointer-events:auto}
-#edit nav::before{content:"";position:absolute;inset:0 0 -12px;background:linear-gradient(var(--bg) 65%,transparent);z-index:-1}
-#saved{flex:1;padding-left:4px}
-#saved.bad{color:var(--warn);font-weight:600}
-#page{padding-top:calc(var(--top) + 76px);display:flex;flex-direction:column}
+nav{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(var(--top) + 8px) 16px 8px;pointer-events:none}
+nav button{pointer-events:auto}
+nav::before{content:"";position:absolute;inset:0 0 -12px;background:linear-gradient(var(--bg) 65%,transparent);z-index:-1}
+nav .small{flex:1;padding-left:4px}
+.bad{color:var(--warn);font-weight:600}
+.page{padding-top:calc(var(--top) + 76px);display:flex;flex-direction:column}
 #title{flex:none;display:block;width:100%;border:0;border-radius:0;background:none;color:inherit;padding:0;resize:none;overflow:hidden;outline:0;caret-color:var(--ink)}
+.page h1{flex:none}
 .body{flex:1 0 auto;outline:0;margin-top:12px;padding-bottom:calc(var(--bottom) + 45vh);caret-color:var(--ink);position:relative;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
 .body.blank::before{content:"Start writing";color:var(--soft);position:absolute;pointer-events:none}
 .body p,.body div{margin:0 0 10px}
@@ -71,12 +72,26 @@ h2.g{font-size:13px;line-height:20px;font-weight:600;color:var(--soft);margin:24
 #tools button[aria-pressed=true]{background:var(--fill)}
 #hide{flex:none;border-left:1px solid var(--line)}
 
+/* history */
+#hist .page{padding-bottom:calc(var(--bottom) + 32px)}#versions{margin-top:12px}
+.pill{width:auto;padding:0 20px;font-weight:600}
+.read{padding-bottom:32px}
+.read ins,h1 ins{background:var(--add);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;border-radius:3px}
+.read del,h1 del{background:var(--cut);text-decoration:line-through;border-radius:3px}
+.read .fmt{box-shadow:-10px 0 0 -7px var(--ink)}
+#vBar{flex:none;display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:8px 16px calc(var(--bottom) + 8px)}
+#vBar button{padding:0 16px;border-radius:22px}#vBar button:disabled{opacity:.35}#vMarks[aria-pressed=true]{background:var(--fill);font-weight:600}
+#pane{display:none}
+
 /* install */
 #install .scroll{padding-top:calc(var(--top) + 64px);padding-bottom:calc(var(--bottom) + 32px)}
 #install img{border-radius:16px;display:block;margin-bottom:24px}
 #install ol{padding-left:24px}#install li{margin-bottom:12px;padding-left:4px}#install b{font-weight:600}
 
 /* sheets */
+dialog ol{padding-left:20px;margin:0 0 16px}dialog li{margin-bottom:8px}dialog b,dialog a{font-weight:600}dialog a{color:inherit;text-underline-offset:3px}
+#sKey{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;background:var(--fill);color:var(--ink);font:inherit;padding:0 16px}
+.solid{width:100%;min-height:48px;border-radius:24px;background:var(--ink);color:var(--bg);font-weight:600;margin:12px 0}#sMsg:empty{display:none}
 dialog{border:0;color:var(--ink);background:var(--bg);width:calc(100% - 24px);max-width:480px;max-height:80%;margin:auto auto calc(var(--bottom) + 12px);padding:8px 24px 16px;border-radius:28px;overflow:auto;overscroll-behavior:contain}
 dialog:focus{outline:0}
 dialog::backdrop{background:#0006}
@@ -91,4 +106,18 @@ dialog h2{font-size:16px;line-height:24px;font-weight:600;margin:0}dialog p{marg
 .gone button{font-weight:600}
 #toast{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(var(--bottom) + 92px);width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:4px 16px;min-height:48px}
 #toast button{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+/* computers and large tablets: list on the left, writing on the right */
+@media(min-width:1000px){
+  #app:not([data-v=install]) #list{display:flex!important;right:auto;width:320px;border-right:1px solid var(--line)}
+  #edit,#hist,#ver{left:320px}
+  #back{display:none}
+  #app[data-v=list] #pane{display:grid;place-items:center;position:absolute;inset:0 0 0 320px;color:var(--soft)}
+  .row{padding:12px;margin:0 -12px;width:calc(100% + 24px);border-radius:10px;border-bottom-color:transparent}.row[aria-current]{background:var(--fill)}
+  #hist .row{margin:0 -12px}
+  #bar{position:absolute;z-index:3;top:calc(var(--top) + 6px);left:50%;transform:translateX(-50%);border:0;padding:0;background:none}
+  #hide{display:none}#tools button{flex:none;width:40px}
+  .page{padding-top:calc(var(--top) + 88px)}
+  dialog{margin:auto}
+  @media(hover:hover){button:hover{background:var(--fill)}.ink:hover,#new:hover,.solid:hover{background:var(--ink);opacity:.85}#toast button:hover{background:none}}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{animation:none!important;transition:none!important}}
