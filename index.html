@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Looseleaf</title>
+<meta name="description" content="A quiet place to write. Works with no signal, and keeps your writing on your own phone.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Looseleaf">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path class="dot" d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+  <symbol id="i-done" viewBox="0 0 24 24"><path d="M5 13l5 5L19 6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M4 13v5a2 2 0 002 2h12a2 2 0 002-2v-5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 013 3L8 18.5zM14.5 6l3.5 3.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+
+<div id="app">
+  <main id="list" class="view" hidden>
+    <div class="scroll">
+      <header><h1 id="listTitle">Looseleaf</h1><button class="round" id="menu" aria-label="Backup and more"><svg><use href="#i-more"/></svg></button></header>
+      <p id="status" class="small" role="status"></p>
+      <input id="q" type="search" placeholder="Search your writing" aria-label="Search your writing" autocomplete="off" autocorrect="off" enterkeyhint="search">
+      <section id="due" hidden><p><b id="dueTitle"></b></p><p>Your writing is only on this device.</p><button id="dueGo">Back up now</button></section>
+      <div id="rows"></div>
+    </div>
+    <button id="new" aria-label="New piece"><svg><use href="#i-pen"/></svg></button>
+  </main>
+
+  <main id="edit" class="view" hidden>
+    <nav>
+      <button class="round" id="back" aria-label="All writing"><svg><use href="#i-back"/></svg></button>
+      <span id="saved" class="small" role="status"></span>
+      <button class="round" id="send" aria-label="Export"><svg><use href="#i-send"/></svg></button>
+      <button class="round" id="more" aria-label="More"><svg><use href="#i-more"/></svg></button>
+      <button class="round ink" id="done" aria-label="Done" hidden><svg><use href="#i-done"/></svg></button>
+    </nav>
+    <div class="scroll" id="page">
+      <textarea id="title" rows="1" placeholder="Title" aria-label="Title" enterkeyhint="next"></textarea>
+    </div>
+    <div id="bar" role="toolbar" aria-label="Formatting" hidden>
+      <div id="tools">
+        <button data-c="head" aria-label="Heading"><svg viewBox="0 0 24 24"><path d="M3 9V7h7v2M6.5 7v10M11 7V4.5h10V7M16 4.5V17"/></svg></button>
+        <button data-c="bold" aria-label="Bold"><svg viewBox="0 0 24 24"><path d="M7 5h5.5a3.5 3.5 0 010 7H7zM7 12h6.5a3.5 3.5 0 010 7H7z"/></svg></button>
+        <button data-c="italic" aria-label="Italic"><svg viewBox="0 0 24 24"><path d="M10 5h8M6 19h8M14 5l-4 14"/></svg></button>
+        <button data-c="strikeThrough" aria-label="Strikethrough"><svg viewBox="0 0 24 24"><path d="M4 12h16M16.5 7.5C16 6 14.3 5 12 5 9.5 5 7.5 6.2 7.5 8.3c0 1.5 1 2.7 3 3.7M7.5 16.5C8 18 9.7 19 12 19c2.7 0 4.5-1.2 4.5-3.3 0-.6-.1-1.2-.5-1.7"/></svg></button>
+        <button data-c="ul" aria-label="Bulleted list"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path class="dot" d="M5 6h.01M5 12h.01M5 18h.01"/></svg></button>
+        <button data-c="ol" aria-label="Numbered list"><svg viewBox="0 0 24 24"><path d="M11 6h9M11 12h9M11 18h9M4 5l1.5-1v5M4 14.5c0-2 3-2 3-.3 0 1.3-3 2.3-3 3.800h3"/></svg></button>
+        <button data-c="check" aria-label="Checklist"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 12l3 3 5-6"/></svg></button>
+        <button data-c="undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10h-4"/></svg></button>
+        <button data-c="redo" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h4"/></svg></button>
+      </div>
+      <button id="hide" aria-label="Hide keyboard"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="11" rx="2.5"/><path d="M8 12h8M9 19l3 2.5 3-2.5"/><path class="dot" d="M7 8h.01M10.3 8h.01M13.7 8h.01M17 8h.01"/></svg></button>
+    </div>
+  </main>
+
+  <main id="install" class="view" hidden>
+    <div class="scroll"><img src="icon-180.png" width="72" height="72" alt="">
+      <h1>Add Looseleaf to your Home Screen</h1>
+      <p>It opens like an app, works with no signal, and keeps your writing safe from Safari's cleanup.</p>
+      <ol><li>Tap Safari's Share button. It may be behind the three dots.</li><li>Scroll down and tap <b>Add to Home Screen</b>. Leave <b>Open as Web App</b> on, then tap <b>Add</b>.</li><li>Open Looseleaf from your Home Screen.</li></ol>
+      <p class="small">Write in the Home Screen app, not here. The two keep separate storage, so nothing would carry over.</p></div>
+  </main>
+</div>
+
+<dialog autofocus tabindex="-1" id="dPiece" aria-label="This piece"><i class="grab"></i><header><h2>This piece</h2><button class="x" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
+  <p id="info" class="small"></p><button class="act" id="aCopy">Copy as Markdown</button><button class="act" id="aExport">Export</button><button class="act red" id="aDelete">Delete</button></dialog>
+<dialog autofocus tabindex="-1" id="dExport" aria-label="Export"><i class="grab"></i><header><h2>Export</h2><button class="x" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
+  <button class="act two" data-f="md">Markdown<span>Keeps formatting, opens almost anywhere</span></button><button class="act two" data-f="docx">Word<span>For Word, Pages and Google Docs</span></button><button class="act two" data-f="html">Web page<span>Best for printing or saving as a PDF</span></button><button class="act two" data-f="txt">Plain text<span>Words only</span></button></dialog>
+<dialog autofocus tabindex="-1" id="dMenu" aria-label="Your writing"><i class="grab"></i><header><h2>Your writing</h2><button class="x" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
+  <p id="keep" class="small"></p><button class="act" id="mBackup">Back up everything</button><button class="act" id="mImport">Restore or import</button><button class="act" id="mTrash">Recently deleted</button></dialog>
+<dialog autofocus tabindex="-1" id="dTrash" aria-label="Recently deleted"><i class="grab"></i><header><h2>Recently deleted</h2><button class="x" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
+  <p class="small">Kept for 30 days, then removed for good.</p><div id="trash"></div></dialog>
+<input id="file" type="file" multiple hidden aria-hidden="true" tabindex="-1">
+<div id="toast" role="status" hidden><span></span><button hidden>Undo</button></div>
+<noscript>Looseleaf needs JavaScript to run.</noscript>
+<script src="format.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
