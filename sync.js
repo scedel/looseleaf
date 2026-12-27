@@ -4,7 +4,7 @@
    Rules: nothing is sent until sync is turned on, nothing is ever force-written, and edits made in two places are combined. */
 const Sync=(()=>{
 const API='https://api.github.com',REPO='looseleaf-writing',IDLE=4000,GAP=25000,POLL=20000;
-const KEY='https://github.com/settings/personal-access-tokens/new?name=Looseleaf&description=Lets+Looseleaf+sync+my+writing&contents=write&expires_in=366';
+const KEY='https://github.com/settings/personal-access-tokens/new?name=Looseleaf&description=Lets+Looseleaf+sync+my+writing&contents=write&expires_in=365';
 let app,cfg=null,state='off',msg='',etag='',pushed=0,wait=0,timer=0,mem=new Map(),running=null,again=false,want=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const fail=(kind,text)=>Object.assign(Error(text),{kind});
