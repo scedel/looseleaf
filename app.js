@@ -51,7 +51,7 @@ const body=()=>document.querySelector('#page .body');
 
 /* ---------- saving ---------- */
 const label=(t,bad)=>{$('saved').textContent=t;$('saved').classList.toggle('bad',!!bad)};
-const resting=()=>label(!Sync.on?'Saved':Sync.clear?'Synced':Sync.state==='stuck'?'Saved. Sync is paused.':'Saved');
+const resting=()=>label(!Sync.on?'Saved':Sync.clear?'Synced':Sync.state==='stuck'?'Saved. Sync is paused.':Sync.state==='offline'?'Saved, not synced':'Saved');
 /* one version per sitting: a 10-minute break, 30 minutes of writing or a change of device starts a new one */
 const REST=6e5,SIT=18e5;
 const version=(d,x={})=>({key:`${d.id}/${x.start||x.at||d.changed}-${me.id}`,doc:d.id,start:x.at||d.changed,at:d.changed,dev:me.id,by:device,kind:'edit',title:d.title,html:d.html,...x});
@@ -90,7 +90,7 @@ function when(t){const n=Math.round((day0(Date.now())-day0(t))/DAY),d=new Date(t
 const nameOf=d=>d.title.trim()||d.text.split(' ').slice(0,6).join(' ')||'Untitled';
 const count=(n,w='piece')=>`${n} ${n===1?w:w+'s'}`;
 function status(){const p=$('status'),t=!ready?'Not ready for offline yet. Keep this open a moment.':!navigator.onLine?(Sync.on?'No signal. Saved here, and will sync later.':'No signal. Everything still saves here.')
-  :!Sync.on?`Saved on this ${device}`:Sync.state==='busy'?'Syncing…':Sync.state==='ok'?'Synced across your devices':Sync.message;if(p.textContent!==t)p.textContent=t;p.classList.toggle('bad',Sync.state==='stuck')}
+  :!Sync.on?`Saved on this ${device}`:Sync.state==='busy'?'Syncing…':Sync.clear?'Synced across your devices':Sync.state==='ok'?'Saved. Syncing soon.':Sync.message;if(p.textContent!==t)p.textContent=t;p.classList.toggle('bad',Sync.state==='stuck')}
 function list(){
   status();const all=live(),k=q.trim().toLowerCase(),last=note.get('backup')||0,since=last||note.get('first')||Date.now(),n=Math.floor((Date.now()-since)/DAY);
   $('due').hidden=!(!Sync.on&&!k&&all.length&&n>=7&&all.some(d=>d.changed>last));

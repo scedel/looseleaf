@@ -63,7 +63,7 @@ with sync_playwright() as p:
     # 5. offline edits both sides
     ph.context.set_offline(True);mac.context.set_offline(True);hub.down=True
     ph.click('#page .body p:first-child');ph.keyboard.press('Home');ph.keyboard.type('phone-off ');mac.click('#page .body p:last-child');mac.keyboard.press('End');mac.keyboard.type(' mac-off');mac.wait_for_timeout(900)
-    ok('offline label',ph.inner_text('#saved')=='Saved',ph.inner_text('#saved'));ph.screenshot(path=f's-{eng}-0.png')
+    ok('offline label',ph.inner_text('#saved') in ('Saved','Saved, not synced'),ph.inner_text('#saved'));ph.screenshot(path=f's-{eng}-0.png')
     hub.down=False;ph.context.set_offline(False);mac.context.set_offline(False)
     ok('offline edits combine',until(lambda:txt(ph)==txt(mac) and 'phone-off' in txt(ph) and 'mac-off' in txt(ph),12),(txt(ph),txt(mac)));print('   ',body(ph))
     # 6. same words

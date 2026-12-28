@@ -5,7 +5,7 @@ import json,hashlib,base64,random
 class Hub:
     """GitHub's git-data endpoints, with the same content hashes and the same refusal to overwrite."""
     def __init__(s):
-        s.blobs={};s.trees={};s.commits={};s.n=0;s.keys={'good':'rw','read':'r'};s.private=True;s.log=[];s.lose=0;s.race=0;s.down=False;s.posts=0
+        s.blobs={};s.trees={};s.commits={};s.n=0;s.keys={'good':'rw','read':'r'};s.private=True;s.log=[];s.lose=0;s.race=0;s.down=False;s.posts=0;s.refuse=False
         r=s.blob('# hi\n');s.head=s.commit(s.tree({'README.md':r}),None)
     def blob(s,t):
         b=t.encode();h=hashlib.sha1(b'blob %d\0'%len(b)+b).hexdigest();s.blobs[h]=b;return h
@@ -43,6 +43,7 @@ class Hub:
         if path==R:return out(200,{'private':s.private,'default_branch':'main'})
         if method!='GET':
             s.posts+=1
+            if s.refuse:return out(503,{'message':'Service unavailable'})
             if s.keys[key]!='rw':return out(403,{'message':'Resource not accessible by personal access token'})
         if path==R+'/git/ref/heads/main':
             t=f'"{s.head}"'

@@ -2,7 +2,7 @@
 
 Read this page first when you come back to Looseleaf, or give it to an agent and say "continue". `README.md` explains how to use the app.
 
-Last updated: December 27, 2026, at version `looseleaf-4`.
+Last updated: December 27, 2026, at version `looseleaf-5`.
 
 ## Where things are
 
@@ -16,9 +16,14 @@ Last updated: December 27, 2026, at version `looseleaf-4`.
 - **Tested in a Safari engine and a Chrome engine:** everything in `tests/`.
 - **Untested:** the keyboard and formatting bar on a real iPhone, the app on an iPad, and what the app does on the day a key expires.
 
-## Known problem
+## What the status words mean
 
-The app can show "Synced" after a save to GitHub fails, because a later check that only reads still succeeds. The writing is safe on the device. The line to change is in `run` in `sync.js`: `if(state!=='ok')set('ok')`.
+- **Synced:** GitHub has everything on this device.
+- **Saved. Syncing soon:** the device has it, and it goes to GitHub within about 25 seconds.
+- **Saved, not synced:** the last try failed, or there is no signal. The app keeps trying by itself.
+- **Saved. Sync is paused:** the key has a problem. Open **Sync across devices** to see what it is.
+
+`tests/status.py` checks that "Synced" never shows before GitHub has the text. Versions before `looseleaf-5` showed it too early.
 
 ## Decisions
 
@@ -34,10 +39,11 @@ The app can show "Synced" after a save to GitHub fails, because a later check th
 - **GitHub can save something without its reply arriving.** `sync.js` writes down what it is about to send, then checks whether it landed.
 - **A device can lose its record of the last sync.** Without that record, the app kept only the newer side of a conflict. It now rebuilds the record from memory.
 - **A fix we can't explain isn't a fix.** We corrected one bug and the lost words seemed to stop. The cause was the lost record above, and only a trace showed it.
+- **Make the bug happen before you fix it.** From reading the code, we thought "Synced" hid failed saves. It didn't. It showed too early, which only a test revealed.
 - **Ask for the real reference.** We got the heading weight wrong from screenshots. The PDF gave exact numbers.
 
 ## Before you publish a change
 
-1. Run `tests/run.sh`. It takes about 12 minutes.
+1. Run `tests/run.sh`. It takes about 13 minutes.
 2. Change `VERSION` in `sw.js`, or phones keep the old copy.
 3. Update this page.

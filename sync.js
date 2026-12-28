@@ -76,6 +76,8 @@ async function push({head,base}){
 }
 async function pass(send){
   await app.flush();
+  /* everything saved up to here goes out in this pass, so only later saves count as waiting */
+  if(send){want=false;clearTimeout(timer);timer=0}
   for(let n=0;;n++)try{const s=await pull();if(send)await push(s);return}catch(e){if(e.kind!=='race'||n>4)throw e;etag='';await sleep(400*(n+1)+Math.random()*400)}
 }
 /* one pass at a time, across every open tab */
@@ -93,7 +95,7 @@ function run(send=want){
 }
 const later=ms=>{if(!timer&&cfg)timer=setTimeout(()=>{timer=0;run(true)},ms)};
 /* called after every save: waits for a pause in typing, and never sends more than about twice a minute */
-function poke(){if(!cfg)return;want=true;clearTimeout(timer);timer=0;later(Math.max(IDLE,pushed+GAP-Date.now()))}
+function poke(){if(!cfg)return;want=true;clearTimeout(timer);timer=0;later(Math.max(IDLE,pushed+GAP-Date.now()));app.changed()}
 const now=()=>run(true);
 
 async function connect(key){
