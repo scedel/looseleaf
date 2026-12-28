@@ -2,7 +2,7 @@
 
 Read this page first when you come back to Looseleaf, or give it to an agent and say "continue". `README.md` explains how to use the app.
 
-Last updated: December 27, 2026, at version `looseleaf-5`.
+Last updated: December 28, 2026, at version `looseleaf-6`.
 
 ## Where things are
 
@@ -14,7 +14,8 @@ Last updated: December 27, 2026, at version `looseleaf-5`.
 
 - **Proven on real devices:** an iPhone and a Mac both save to the private repo.
 - **Tested in a Safari engine and a Chrome engine:** everything in `tests/`.
-- **Untested:** the keyboard and formatting bar on a real iPhone, the app on an iPad, and what the app does on the day a key expires.
+- **Real iPhone feedback:** the original landscape keyboard layout was unusable; the one-row layout was tested in a separate copy and Scott confirmed it worked much better. The follow-up change removes the top fade and button backdrop blur; that follow-up still needs a physical-device check.
+- **Untested:** the app on an iPad, the exact physical keyboard and formatting interactions not covered by the landscape check, and an actual calendar-based GitHub key expiration.
 
 ## What the status words mean
 
