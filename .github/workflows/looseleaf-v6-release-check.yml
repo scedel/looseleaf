@@ -1,0 +1,33 @@
+name: Looseleaf v6 release checks
+on:
+  push:
+    branches:
+      - qa/looseleaf-v6-landscape
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f184b3579e12892b979a4c30e90d7644a775eb20
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps webkit chromium
+      - name: Run release checks
+        run: sh tests/run.sh
+      - name: Print test logs
+        if: always()
+        run: |
+          for log in tests/out/*.log; do
+            [ -f "$log" ] || continue
+            echo "::group::$log"
+            cat "$log"
+            echo "::endgroup::"
+          done
