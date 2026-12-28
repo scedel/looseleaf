@@ -11,7 +11,8 @@
   --serif:"Looseleaf Serif",ui-serif,"New York",Georgia,"Times New Roman",serif;
   --sans:"Looseleaf Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
-  --left:max(20px,env(safe-area-inset-left,0px));--right:max(20px,env(safe-area-inset-right,0px))}
+  --safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px);
+  --left:max(20px,var(--safe-left));--right:max(20px,var(--safe-right))}
 @media(prefers-color-scheme:dark){:root{--bg:#141413;--ink:#eeedea;--soft:#a5a39e;--line:#32312f;--fill:#232220;--glass:#1d1c1bf0;--warn:#ff9d85;--add:#1f3d25;--cut:#472720}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -49,9 +50,10 @@ h2.g{font-size:13px;line-height:20px;font-weight:600;color:var(--soft);margin:24
 #new{position:absolute;right:max(var(--right),calc(50% - 336px));bottom:calc(var(--bottom) + 20px);width:56px;height:56px;border-radius:28px;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px #0000002e}
 
 /* editor */
-nav{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(var(--top) + 8px) 16px 8px;pointer-events:none}
+nav{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(var(--top) + 8px) max(16px,var(--safe-right)) 8px max(16px,var(--safe-left));pointer-events:none;background:var(--bg)}
 nav button{pointer-events:auto}
-nav::before{content:"";position:absolute;inset:0 0 -12px;background:linear-gradient(var(--bg) 65%,transparent);z-index:-1}
+nav .round{-webkit-backdrop-filter:none;backdrop-filter:none}
+nav .round:not(.ink){background:var(--bg)}
 nav .small{flex:1;padding-left:4px}
 .bad{color:var(--warn);font-weight:600}
 .page{padding-top:calc(var(--top) + 76px);display:flex;flex-direction:column}
@@ -72,7 +74,7 @@ nav .small{flex:1;padding-left:4px}
 .body ul.check li.done{color:var(--soft);text-decoration:line-through}
 .body ul.check li.done::before{background:var(--ink);border-color:var(--ink)}
 .body ul.check li.done::after{content:"";position:absolute;left:8px;top:9px;width:6px;height:11px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg)}
-#bar{flex:none;display:flex;align-items:center;border-top:1px solid var(--line);background:var(--bg);padding:4px 8px calc(var(--bottom) + 4px)}
+#bar{flex:none;display:flex;align-items:center;border-top:1px solid var(--line);background:var(--bg);padding:4px max(8px,var(--safe-right)) calc(var(--bottom) + 4px) max(8px,var(--safe-left))}
 .kb #bar{padding-bottom:4px}
 #tools{flex:1;display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior:contain}
 #tools::-webkit-scrollbar{display:none}
@@ -115,6 +117,19 @@ dialog h2{font-size:16px;line-height:24px;font-weight:600;margin:0}dialog p{marg
 #toast{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(var(--bottom) + 92px);width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:4px 16px;min-height:48px}
 #toast button{font-weight:600;text-decoration:underline;text-underline-offset:3px}
 @media(min-width:700px){.page h1,#title{font-size:32px;line-height:40px}.body{margin-top:4px}}
+/* A landscape phone has room across the screen, not down it. Keep editing controls in one row. */
+@media(min-width:540px) and (max-width:999px) and (max-height:500px) and (orientation:landscape){
+  #edit{display:grid;grid-template-columns:44px minmax(80px,1fr) minmax(0,max-content) auto auto;grid-template-rows:auto minmax(0,1fr);gap:4px;align-items:center;padding:var(--top) max(8px,var(--safe-right)) var(--bottom) max(8px,var(--safe-left))}
+  .kb #edit{padding-bottom:0}
+  #edit nav{display:contents}
+  #back{grid-area:1/1}
+  #saved{grid-area:1/2;padding:0;overflow-wrap:anywhere}
+  #bar{grid-area:1/3;padding:0;border:0;background:none;min-width:0}
+  #send{grid-area:1/4}
+  #more,#done{grid-area:1/5}
+  #hide{display:none}
+  #page{grid-area:2/1/3/6;align-self:stretch;min-height:0;padding:4px max(8px,calc(50% - 336px)) 0}
+}
 /* computers and large tablets: list on the left, writing on the right */
 @media(min-width:1000px){
   #app:not([data-v=install]) #list{display:flex!important;right:auto;width:320px;border-right:1px solid var(--line)}
