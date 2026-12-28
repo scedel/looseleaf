@@ -47,4 +47,5 @@ There is nothing to build or install. Edit the files, then change `VERSION` in `
 | `app.js` | Editing, saving, search, backup |
 | `format.js` | Markdown, Word, web page, plain text and zip. Also compares and combines versions |
 | `sync.js` | Keeps devices in step through GitHub |
+| `fonts/` | Newsreader and Figtree, both free under the Open Font License |
 | `sw.js` | Keeps the app on the phone for offline use |

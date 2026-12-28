@@ -1,8 +1,15 @@
-/* Four sizes (28, 22, 16, 13), two weights (400, 600), one ink. */
+/* Newsreader and Figtree, free under the Open Font License. Sized to match the letter height of the reference doc. */
+@font-face{font-family:"Looseleaf Serif";src:url(fonts/newsreader-latin-wght-normal.woff2) format("woff2");font-weight:200 800;font-style:normal;font-display:block;size-adjust:125.6%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Looseleaf Sans";src:url(fonts/figtree-latin-wght-normal.woff2) format("woff2");font-weight:300 900;font-style:normal;font-display:block;size-adjust:105%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Looseleaf Sans";src:url(fonts/figtree-latin-wght-italic.woff2) format("woff2");font-weight:300 900;font-style:italic;font-display:block;size-adjust:105%;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Looseleaf Serif";src:url(fonts/newsreader-latin-ext-wght-normal.woff2) format("woff2");font-weight:200 800;font-style:normal;font-display:block;size-adjust:125.6%;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Looseleaf Sans";src:url(fonts/figtree-latin-ext-wght-normal.woff2) format("woff2");font-weight:300 900;font-style:normal;font-display:block;size-adjust:105%;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Looseleaf Sans";src:url(fonts/figtree-latin-ext-wght-italic.woff2) format("woff2");font-weight:300 900;font-style:italic;font-display:block;size-adjust:105%;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* Sizes: title 28 (32 on larger screens), headings 22 and 18, text 16, small 13. Weights 400 and 600, headings 450, one ink. */
 :root{color-scheme:light dark;
   --bg:#fff;--ink:#1f1e1d;--soft:#686764;--line:#e5e4e1;--fill:#f3f2f0;--glass:#fffffff0;--warn:#a02c12;--add:#dcefdd;--cut:#f7e0da;
-  --serif:ui-serif,"New York",Georgia,"Times New Roman",serif;
-  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --serif:"Looseleaf Serif",ui-serif,"New York",Georgia,"Times New Roman",serif;
+  --sans:"Looseleaf Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   --top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);
   --left:max(20px,env(safe-area-inset-left,0px));--right:max(20px,env(safe-area-inset-right,0px))}
 @media(prefers-color-scheme:dark){:root{--bg:#141413;--ink:#eeedea;--soft:#a5a39e;--line:#32312f;--fill:#232220;--glass:#1d1c1bf0;--warn:#ff9d85;--add:#1f3d25;--cut:#472720}}
@@ -10,17 +17,17 @@
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/24px var(--sans)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/24px var(--sans);letter-spacing:-.005em}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;min-width:44px;min-height:44px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 button:focus-visible,#q:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .dot{stroke-width:3}
 .small{font-size:13px;line-height:20px;color:var(--soft)}
-h1,#title{font:400 28px/34px var(--serif);margin:0}
+h1,#title{font:450 28px/34px var(--serif);letter-spacing:-.05em;margin:0}
 
 #app{position:fixed;left:0;right:0;top:0;height:100%}
 .view{position:absolute;inset:0;display:flex;flex-direction:column}
-.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-wrap:anywhere;padding:0 max(var(--right),calc(50% - 320px)) 0 max(var(--left),calc(50% - 320px))}
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-wrap:anywhere;padding:0 max(var(--right),calc(50% - 336px)) 0 max(var(--left),calc(50% - 336px))}
 .round{flex:none;width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--glass);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 4px 14px #0000000d}
 .ink{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 button:active{opacity:.55}
@@ -39,7 +46,7 @@ h2.g{font-size:13px;line-height:20px;font-weight:600;color:var(--soft);margin:24
 .row span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
 .none{padding:64px 16px;text-align:center;color:var(--soft)}
 .none b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
-#new{position:absolute;right:max(var(--right),calc(50% - 320px));bottom:calc(var(--bottom) + 20px);width:56px;height:56px;border-radius:28px;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px #0000002e}
+#new{position:absolute;right:max(var(--right),calc(50% - 336px));bottom:calc(var(--bottom) + 20px);width:56px;height:56px;border-radius:28px;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px #0000002e}
 
 /* editor */
 nav{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:calc(var(--top) + 8px) 16px 8px;pointer-events:none}
@@ -50,13 +57,14 @@ nav .small{flex:1;padding-left:4px}
 .page{padding-top:calc(var(--top) + 76px);display:flex;flex-direction:column}
 #title{flex:none;display:block;width:100%;border:0;border-radius:0;background:none;color:inherit;padding:0;resize:none;overflow:hidden;outline:0;caret-color:var(--ink)}
 .page h1{flex:none}
-.body{flex:1 0 auto;outline:0;margin-top:12px;padding-bottom:calc(var(--bottom) + 45vh);caret-color:var(--ink);position:relative;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
+.body{flex:1 0 auto;outline:0;margin-top:8px;padding-bottom:calc(var(--bottom) + 45vh);caret-color:var(--ink);position:relative;white-space:pre-wrap;-webkit-user-select:text;user-select:text}
 .body.blank::before{content:"Start writing";color:var(--soft);position:absolute;pointer-events:none}
 .body p,.body div{margin:0 0 10px}
-.body h2{font:400 22px/28px var(--serif);margin:36px 0 12px}.body>:first-child{margin-top:0}
+.body h2{font:450 22px/28px var(--serif);letter-spacing:-.045em;margin:36px 0 10px}
+.body h3{font:450 18px/24px var(--serif);letter-spacing:-.035em;margin:24px 0 10px}.body>:first-child{margin-top:0}
 .body b,.body strong,.act b{font-weight:600}
 .body span{font:inherit!important;color:inherit!important;background:none!important}
-.body ul,.body ol{margin:0 0 10px;padding-left:28px}
+.body ul,.body ol{margin:0 0 10px;padding-left:30px}
 .body li{margin-bottom:4px}.body li::marker{color:var(--ink)}
 .body ul.check{list-style:none;padding:0}
 .body ul.check li{position:relative;padding:4px 0 4px 36px;margin:0}
@@ -106,6 +114,7 @@ dialog h2{font-size:16px;line-height:24px;font-weight:600;margin:0}dialog p{marg
 .gone button{font-weight:600}
 #toast{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(var(--bottom) + 92px);width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:4px 16px;min-height:48px}
 #toast button{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(min-width:700px){.page h1,#title{font-size:32px;line-height:40px}.body{margin-top:4px}}
 /* computers and large tablets: list on the left, writing on the right */
 @media(min-width:1000px){
   #app:not([data-v=install]) #list{display:flex!important;right:auto;width:320px;border-right:1px solid var(--line)}

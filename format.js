@@ -7,7 +7,7 @@ const BLOCK=/^(P|DIV|H[1-6]|UL|OL|LI|BLOCKQUOTE|PRE|SECTION|ARTICLE|TABLE|TBODY|
 const MARK={B:'b',STRONG:'b',I:'i',EM:'i',S:'s',STRIKE:'s',DEL:'s'};
 const parse=h=>new DOMParser().parseFromString(h,'text/html').body;
 
-/* clean HTML: only p, h2, ul, ol, li, b, i, s, br survive */
+/* clean HTML: only p, h2, h3, ul, ol, li, b, i, s, br survive */
 function inline(n){
   if(n.nodeType===3)return esc(n.data.replace(/\u00a0/g,' '));
   if(n.nodeType!==1||/^(SCRIPT|STYLE|TEMPLATE)$/.test(n.tagName))return '';
@@ -37,19 +37,19 @@ function blocks(el){
     const t=n.tagName;
     if(t==='UL'||t==='OL'){const i=items(n);if(i)out+=t==='OL'?`<ol>${i}</ol>`:`<ul${n.classList.contains('check')?' class="check"':''}>${i}</ul>`}
     else if([...n.children].some(c=>BLOCK.test(c.tagName)))out+=blocks(n);
-    else{const s=trimBr([...n.childNodes].map(inline).join(''));out+=/^H/.test(t)?(s?`<h2>${s}</h2>`:''):`<p>${s||'<br>'}</p>`}
+    else{const s=trimBr([...n.childNodes].map(inline).join(''));const h=/^H[12]$/.test(t)?'h2':'h3';out+=/^H/.test(t)?(s?`<${h}>${s}</${h}>`:''):`<p>${s||'<br>'}</p>`}
   }
   end();return out;
 }
 const clean=x=>blocks(typeof x==='string'?parse(x):x);
 
-/* model: [{t:'p'|'h'|'li', list, n, done, runs:[{s,b,i,x}]}] */
+/* model: [{t:'p'|'h'|'h3'|'li', list, n, done, runs:[{s,b,i,x}]}] */
 function model(html){
   const M=[];
   const runs=(n,f,a)=>{for(const c of n.childNodes){if(c.nodeType===3)a.push({...f,s:c.data.replace(/\u00a0/g,' ')});else if(c.tagName==='BR')a.push({...f,s:'\n'});else runs(c,{...f,[{B:'b',I:'i',S:'x'}[c.tagName]]:true},a)}return a};
   for(const n of parse(clean(html)).children){
     if(/^[UO]L$/.test(n.tagName)){const list=n.tagName==='OL'?'ol':n.matches('.check')?'check':'ul';let k=0;for(const l of n.children)M.push({t:'li',list,n:++k,done:l.matches('.done'),runs:runs(l,{},[])})}
-    else M.push({t:n.tagName==='H2'?'h':'p',runs:runs(n,{},[])});
+    else M.push({t:n.tagName==='H2'?'h':n.tagName==='H3'?'h3':'p',runs:runs(n,{},[])});
   }
   return M;
 }
@@ -68,7 +68,7 @@ function toMd(d){
   const one=r=>{const [,a,m,z]=/^(\s*)([\s\S]*?)(\s*)$/.exec(r.s);if(!m)return r.s;let s=e(m);if(r.x)s=`~~${s}~~`;if(r.i)s=`*${s}*`;if(r.b)s=`**${s}**`;return a+s+z};
   const line=b=>b.runs.map(one).join('').replace(/\n/g,'  \n');
   const safe=s=>s.replace(/^(\s*)(#{1,6}\s|[-+]\s|>)/,'$1\\$2').replace(/^(\s*\d+)([.)]\s)/,'$1\\$2');
-  const body=join(model(d.html).filter(b=>plain(b).trim()),b=>b.t==='h'?'## '+line(b):b.t==='p'?safe(line(b)):(b.list==='ol'?b.n+'. ':b.list==='check'?(b.done?'- [x] ':'- [ ] '):'- ')+line(b).replace(/\n/g,'\n  '));
+  const body=join(model(d.html).filter(b=>plain(b).trim()),b=>b.t==='h'?'## '+line(b):b.t==='h3'?'### '+line(b):b.t==='p'?safe(line(b)):(b.list==='ol'?b.n+'. ':b.list==='check'?(b.done?'- [x] ':'- [ ] '):'- ')+line(b).replace(/\n/g,'\n  '));
   return [d.title&&'# '+d.title,body].filter(Boolean).join('\n\n')+'\n';
 }
 function fromMd(src,name){
@@ -84,7 +84,7 @@ function fromMd(src,name){
   for(const l of L){
     let m;
     if(!l.trim()){endP();blank=true;continue}
-    if(m=/^(#{1,6})\s+(.*?)\s*#*$/.exec(l)){endP();endL();if(m[1]==='#'&&!title&&!o)title=m[2].replace(/\\([\\*~#])/g,'$1');else o+=`<h2>${span(m[2])}</h2>`}
+    if(m=/^(#{1,6})\s+(.*?)\s*#*$/.exec(l)){endP();endL();if(m[1]==='#'&&!title&&!o)title=m[2].replace(/\\([\\*~#])/g,'$1');else{const h=m[1].length>2?'h3':'h2';o+=`<${h}>${span(m[2])}</${h}>`}}
     else if(m=/^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/.exec(l)){endP();const c=!m[2]&&/^\[([ xX])\]\s*(.*)$/.exec(m[3]),k=m[2]?'ol':c?'check':'ul';if(list!==k||(k==='ol'&&m[2]==='1'&&li.length))endL();list=k;li.push(c?{s:c[2],done:c[1]!==' '}:{s:m[3]})}
     else if(list&&!blank){li[li.length-1].s+='\n'+l.trim()}
     else{endL();para.push(l.replace(/^\s+/,''))}
@@ -93,10 +93,32 @@ function fromMd(src,name){
   endP();endL();
   return {title:title||name||'',html:clean(o)};
 }
+/* formatted text copied from another app: keeps headings, lists, bold, italic and strikethrough, drops everything else */
+function fromHtml(src){
+  const root=parse(src),out=document.implementation.createHTMLDocument('').body;
+  const go=(n,to)=>{for(const c of n.childNodes){
+    if(c.nodeType===3){to.append(c.data.replace(/[\s\u00a0]+/g,' '));continue}
+    if(c.nodeType!==1||/^(SCRIPT|STYLE|TEMPLATE|HEAD|META|TITLE|SVG)$/i.test(c.tagName))continue;
+    const t=c.tagName,s=c.style||{},w=s.fontWeight,bold=/^(bold|bolder|[6-9]00)$/.test(w),plain=/^(normal|[1-5]00)$/.test(w);
+    if(t==='BR'){to.append(out.ownerDocument.createElement('br'));continue}
+    if(/^(B|STRONG)$/.test(t)&&plain){go(c,to);continue} /* Google Docs wraps everything in one of these */
+    let e=to;const add=x=>{const k=out.ownerDocument.createElement(x);e.append(k);return e=k};
+    if(BLOCK.test(t)||MARK[t])add(t);
+    if(t==='UL'&&[...c.children].some(l=>l.querySelector(':scope>input[type=checkbox],:scope>label input[type=checkbox],:scope>p>input[type=checkbox]')||l.hasAttribute('data-checked')))e.className='check';
+    if(t==='LI'&&(c.querySelector('input[type=checkbox]')?.hasAttribute('checked')||c.getAttribute('data-checked')==='true'))e.className='done';
+    if(!/^H[1-6]$/.test(t)&&!BLOCK.test(t)){if(bold&&!MARK[t])add('b');if(s.fontStyle==='italic'&&!/^(I|EM)$/.test(t))add('i');if(/line-through/.test(s.textDecoration||s.textDecorationLine||''))add('s')}
+    go(c,e)}};
+  go(root,out);let title='';const f=[...out.querySelectorAll('h1,h2,h3,p,li')].find(x=>x.textContent.trim());
+  if(f?.tagName==='H1'){title=f.textContent.replace(/\s+/g,' ').trim();f.remove()}
+  /* a paragraph inside a list item is just the item */
+  for(const p of out.querySelectorAll('li p,li div'))p.replaceWith(...p.childNodes);
+  const html=clean(out).replace(/(<(?:p|h2|h3|li)(?: class="done")?>)(?: |<br>)+/g,'$1').replace(/ +(<\/(?:p|h2|h3|li)>)/g,'$1').replace(/<p><\/p>/g,'');
+  return {title,html};
+}
 const fromTxt=(src,name)=>({title:name||'',html:clean(src.replace(/\r\n?/g,'\n').split(/\n+/).filter(l=>l.trim()).map(l=>`<p>${esc(l)}</p>`).join(''))});
 function toHtml(d){
   const body=clean(d.html).replace(/<ul class="check">([\s\S]*?)<\/ul>/g,(_,i)=>`<ul class="check">${i.replace(/<li class="done">/g,'<li>☑ ').replace(/<li>(?!☑)/g,'<li>☐ ')}</ul>`);
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title||'Untitled')}</title><style>body{max-width:36rem;margin:3rem auto;padding:0 1.25rem;font:16px/1.5 -apple-system,system-ui,sans-serif;color:#1f1e1d}h1,h2{font-family:ui-serif,Georgia,serif;font-weight:400;line-height:1.25}h1{font-size:28px}h2{font-size:22px;margin-top:2.25rem}ul.check{list-style:none;padding:0}</style>${d.title?`<h1>${esc(d.title)}</h1>`:''}${body}</html>\n`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(d.title||'Untitled')}</title><style>body{max-width:36rem;margin:3rem auto;padding:0 1.25rem;font:16px/1.5 -apple-system,system-ui,sans-serif;color:#1f1e1d}h1,h2,h3{font-family:ui-serif,Georgia,serif;font-weight:400;line-height:1.25}h1{font-size:28px}h2{font-size:22px;margin-top:2.25rem}h3{font-size:18px;margin-top:1.5rem}ul.check{list-style:none;padding:0}</style>${d.title?`<h1>${esc(d.title)}</h1>`:''}${body}</html>\n`;
 }
 
 /* zip: stored entries, UTF-8 names. Also reads zips that other apps have compressed. */
@@ -138,29 +160,30 @@ function toDocx(d){
   const para=(style,extra,runs)=>`<w:p><w:pPr>${style?`<w:pStyle w:val="${style}"/>`:''}${extra}</w:pPr>${runs.map(run).join('')}</w:p>`;
   let nums=1;const body=model(d.html).map(b=>{
     if(b.t==='h')return para('Heading1','',b.runs);
+    if(b.t==='h3')return para('Heading2','',b.runs);
     if(b.t==='p')return para('','',b.runs);
     if(b.list==='check')return para('','<w:ind w:left="360" w:hanging="360"/>',[{s:b.done?'☑ ':'☐ '},...b.runs]);
     if(b.list==='ol'&&b.n===1)nums++;
     return para('',`<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${b.list==='ol'?nums:1}"/></w:numPr><w:spacing w:after="60"/>`,b.runs)}).join('');
   const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"',H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',P='http://schemas.openxmlformats.org/',O='application/vnd.openxmlformats-officedocument.wordprocessingml.';
   const lvl=(id,f,t)=>`<w:abstractNum w:abstractNumId="${id}"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="${f}"/><w:lvlText w:val="${t}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="480" w:hanging="300"/></w:pPr></w:lvl></w:abstractNum>`;
-  const style=(id,name,sz,b,a)=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="${b}" w:after="${a}"/>${id==='Heading1'?'<w:outlineLvl w:val="0"/>':''}</w:pPr><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+  const style=(id,name,sz,b,a)=>`<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="${b}" w:after="${a}"/>${id==='Heading1'?'<w:outlineLvl w:val="0"/>':id==='Heading2'?'<w:outlineLvl w:val="1"/>':''}</w:pPr><w:rPr><w:rFonts w:ascii="Georgia" w:hAnsi="Georgia"/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
   return new Blob([zip([
     ['[Content_Types].xml',`${H}<Types xmlns="${P}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="${O}document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${O}styles+xml"/><Override PartName="/word/numbering.xml" ContentType="${O}numbering+xml"/></Types>`],
     ['_rels/.rels',`${H}<Relationships xmlns="${P}package/2006/relationships"><Relationship Id="r1" Type="${P}officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`],
     ['word/_rels/document.xml.rels',`${H}<Relationships xmlns="${P}package/2006/relationships"><Relationship Id="r1" Type="${P}officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="r2" Type="${P}officeDocument/2006/relationships/numbering" Target="numbering.xml"/></Relationships>`],
-    ['word/styles.xml',`${H}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="23"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>${style('Title','Title',48,0,200)}${style('Heading1','heading 1',34,400,120)}</w:styles>`],
+    ['word/styles.xml',`${H}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="23"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>${style('Title','Title',48,0,200)}${style('Heading1','heading 1',34,400,120)}${style('Heading2','heading 2',28,300,100)}</w:styles>`],
     ['word/numbering.xml',`${H}<w:numbering ${W}>${lvl(0,'bullet','•')}${lvl(1,'decimal','%1.')}<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>${Array.from({length:nums-1},(_,i)=>`<w:num w:numId="${i+2}"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`).join('')}</w:numbering>`],
     ['word/document.xml',`${H}<w:document ${W}><w:body>${d.title?para('Title','',[{s:d.title}]):''}${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>`]
   ])],{type:O+'document'});
 }
 /* ---------- comparing and combining ----------
    A piece becomes a flat run of lines, one per paragraph, heading or list item: "kind|inner html".
-   Kinds: p, h, u (bullets), o (numbers), c (checklist). ^ starts a new list right after one of the same kind, * is ticked. */
+   Kinds: p, h, g (smaller heading), u (bullets), o (numbers), c (checklist). ^ starts a new list right after one of the same kind, * is ticked. */
 function split(html){
   const out=[];let prev='';
   for(const n of parse(clean(html)).children){
-    const k=n.tagName==='H2'?'h':n.tagName==='P'?'p':n.tagName==='OL'?'o':n.matches('.check')?'c':'u';
+    const k=n.tagName==='H2'?'h':n.tagName==='H3'?'g':n.tagName==='P'?'p':n.tagName==='OL'?'o':n.matches('.check')?'c':'u';
     if(/[uoc]/.test(k))[...n.children].forEach((l,i)=>out.push(`${k}${!i&&prev===k?'^':''}${l.matches('.done')?'*':''}|${l.innerHTML}`));
     else out.push(`${k}|${n.innerHTML}`);
     prev=k;
@@ -173,7 +196,7 @@ function glue(lines,cls=()=>''){
   for(const [i,l] of lines.entries()){
     const p=pre(l),k=p[0],c=[p.includes('*')&&'done',cls(i)].filter(Boolean).join(' '),a=c?` class="${c}"`:'';
     if(k!==was||p.includes('^')){o+=end;end='';if(/[uoc]/.test(k)){o+=k==='o'?'<ol>':k==='c'?'<ul class="check">':'<ul>';end=k==='o'?'</ol>':'</ul>'}}
-    const t=k==='h'?'h2':k==='p'?'p':'li';o+=`<${t}${a}>${inner(l)}</${t}>`;was=k;
+    const t=k==='h'?'h2':k==='g'?'h3':k==='p'?'p':'li';o+=`<${t}${a}>${inner(l)}</${t}>`;was=k;
   }
   return o+end;
 }
@@ -254,5 +277,5 @@ function diff(from,to){
   return {html:glue(lines,i=>cls[i]),added,removed,format};
 }
 const fileName=d=>((d.title||text(d.html).split(' ').slice(0,6).join(' ')).replace(/[\u0000-\u001f\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').replace(/^[. ]+|[. ]+$/g,'').slice(0,60).trim())||'Untitled';
-return {esc,clean,text,toTxt,toMd,fromMd,fromTxt,toHtml,toDocx,zip,unzip,fileName,split,glue,mergeHtml,mergeDoc,diff};
+return {esc,clean,text,toTxt,toMd,fromMd,fromTxt,fromHtml,toHtml,toDocx,zip,unzip,fileName,split,glue,mergeHtml,mergeDoc,diff};
 })();
