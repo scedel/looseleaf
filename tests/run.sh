@@ -8,5 +8,6 @@ mkdir -p out
 check combining.py
 for e in webkit chromium; do check writing.py $e; check syncing.py $e; check status.py $e; done
 check conflicts.py webkit
+for e in webkit chromium; do check landscape.py $e; done
 check upgrading.py
 exit $bad
