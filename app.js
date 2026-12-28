@@ -249,7 +249,7 @@ function fit(){const kb=vv&&innerHeight-vv.height>120&&vv.scale<1.05;document.do
   $('app').style.height=kb?vv.height+'px':'';$('app').style.top=kb?vv.offsetTop+'px':'';if(kb)reveal()}
 vv?.addEventListener('resize',fit);vv?.addEventListener('scroll',fit);addEventListener('resize',()=>{fit();if(cur)grow()});
 function reveal(){const s=getSelection();if(!s.rangeCount||!at())return;let r=s.getRangeAt(0).getClientRects()[0];if(!r){const n=s.anchorNode;r=(n.nodeType===1?n.childNodes[s.anchorOffset]?.getBoundingClientRect?.()||n.getBoundingClientRect():n.parentElement.getBoundingClientRect())}
-  const p=$('page').getBoundingClientRect(),lo=p.bottom-28,hi=p.top+84;if(r.bottom>lo)$('page').scrollTop+=r.bottom-lo;else if(r.top<hi)$('page').scrollTop-=hi-r.top}
+  const p=$('page').getBoundingClientRect(),top=Math.max(p.top,$('edit').querySelector('nav').getBoundingClientRect().bottom),margin=Math.min(28,Math.max(0,(p.bottom-top-r.height)/2)),lo=p.bottom-margin,hi=top+Math.min(12,margin);if(r.bottom>lo)$('page').scrollTop+=r.bottom-lo;else if(r.top<hi)$('page').scrollTop-=hi-r.top}
 
 const page=$('page'),inBody=e=>e.target.closest?.('.body');
 page.addEventListener('input',e=>{
