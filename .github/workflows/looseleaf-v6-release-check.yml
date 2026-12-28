@@ -1,4 +1,4 @@
-name: Looseleaf v6 release checks
+name: Verify published Looseleaf v6
 on:
   push:
     branches:
@@ -6,28 +6,27 @@ on:
 permissions:
   contents: read
 jobs:
-  release:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           ref: f184b3579e12892b979a4c30e90d7644a775eb20
-          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python -m pip install playwright
-      - run: python -m playwright install --with-deps webkit chromium
-      - name: Run release checks
-        run: sh tests/run.sh
-      - name: Print test logs
-        if: always()
+      - name: Compare public production assets with tested commit
         run: |
-          for log in tests/out/*.log; do
-            [ -f "$log" ] || continue
-            echo "::group::$log"
-            cat "$log"
-            echo "::endgroup::"
+          set -eu
+          for attempt in $(seq 1 12); do
+            ok=1
+            for asset in sw.js app.css app.js; do
+              if curl --fail --silent --show-error --location --max-time 15 "https://scedel.github.io/looseleaf/$asset?verify=f184b3579e12892b979a4c30e90d7644a775eb20" -o "/tmp/$asset" && cmp "$asset" "/tmp/$asset"; then
+                echo "Confirmed published $asset matches tested commit"
+              else
+                ok=0
+              fi
+            done
+            if [ "$ok" -eq 1 ]; then exit 0; fi
+            sleep 5
           done
+          exit 1
