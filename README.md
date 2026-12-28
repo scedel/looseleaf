@@ -39,7 +39,7 @@ A version covers one sitting: a new one starts after a 10-minute break or 30 min
 
 ## Change the app
 
-There is nothing to build or install. Edit the files, then change `VERSION` in `sw.js` so phones pick up the update. A phone gets the update the next time it opens the app with signal, and shows it the time after that.
+Read `START-HERE.md` first. There is nothing to build or install. Edit the files, run `tests/run.sh`, then change `VERSION` in `sw.js` so phones pick up the update. A phone gets the update the next time it opens the app with signal, and shows it the time after that.
 
 | File | What it does |
 | --- | --- |
@@ -47,5 +47,6 @@ There is nothing to build or install. Edit the files, then change `VERSION` in `
 | `app.js` | Editing, saving, search, backup |
 | `format.js` | Markdown, Word, web page, plain text and zip. Also compares and combines versions |
 | `sync.js` | Keeps devices in step through GitHub |
+| `tests/` | Checks that no words get lost, in a Safari engine and a Chrome engine |
 | `fonts/` | Newsreader and Figtree, both free under the Open Font License |
 | `sw.js` | Keeps the app on the phone for offline use |
